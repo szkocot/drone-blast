@@ -11,6 +11,7 @@
   import { densityForZoom } from './lib/services/mapOverlay';
   import { decideAutoLocationFailure } from './lib/startupLocation';
   import { currentHourIndex } from './lib/windGrid';
+  import { syncFlyableWindowNotifications } from './lib/services/notificationService';
 
   import AppHeader       from './lib/components/AppHeader.svelte';
   import SummaryStrip    from './lib/components/SummaryStrip.svelte';
@@ -23,6 +24,7 @@
   import DesktopUtilityRail from './lib/components/DesktopUtilityRail.svelte';
   import SelectedHourDetails from './lib/components/SelectedHourDetails.svelte';
   import WeatherStrip from './lib/components/WeatherStrip.svelte';
+  import ForecastFreshnessBanner from './lib/components/ForecastFreshnessBanner.svelte';
 
   let showSettings = false;
   let showWindMap = false;
@@ -40,6 +42,7 @@
   let viewportZoom = 0;
   let lastGridSignature = '';
   let latestMarkerRequest = 0;
+  let lastNotificationSyncKey = '';
 
   const mapOverlay = createMapOverlayController();
 
@@ -75,6 +78,25 @@
       const currentIndex = currentHourIndex($windGrid);
       hourOffset.set(currentIndex);
       mapOverlay.setSelectedHour(currentIndex);
+    }
+  }
+
+  $: if ($windGrid && $fetchState.type === 'loaded') {
+    const syncKey = [
+      $windGrid.times[0]?.getTime() ?? 0,
+      $windGrid.times.length,
+      $settingsStore.alertsEnabled,
+      $settingsStore.alertLeadTimeMinutes,
+      $settingsStore.thresholdKmh,
+      $settingsStore.maxAltitudeM,
+    ].join('|');
+
+    if (syncKey !== lastNotificationSyncKey) {
+      lastNotificationSyncKey = syncKey;
+      void syncFlyableWindowNotifications({
+        grid: $windGrid,
+        settings: $settingsStore,
+      });
     }
   }
 
@@ -301,6 +323,12 @@
             onRetry={requestLocation}
           />
         {/if}
+
+        <ForecastFreshnessBanner
+          fetchedAt={$fetchState.fetchedAt}
+          stale={$fetchState.stale ?? false}
+          onRefresh={() => requestLocation(true)}
+        />
 
         <SummaryStrip
           grid={$windGrid}

@@ -55,10 +55,14 @@ describe('read', () => {
   });
 
   it('returns the cached entry when fresh and within 5km', () => {
+    vi.useFakeTimers();
+    const now = new Date('2026-06-03T08:00:00Z').getTime();
+    vi.setSystemTime(now);
     write(50, 20, makeGrid(), 4);
     const result = read(50, 20);
     expect(result).not.toBeNull();
     expect(result!.modelCount).toBe(4);
+    expect(result!.fetchedAt).toBe(now);
   });
 
   it('returns times as Date objects, not strings', () => {
@@ -91,6 +95,7 @@ describe('read', () => {
     const result = readStale(50, 20);
     expect(result).not.toBeNull();
     expect(result!.modelCount).toBe(4);
+    expect(result!.fetchedAt).toBe(now);
     expect(result!.windGrid.times[0]).toBeInstanceOf(Date);
   });
 });

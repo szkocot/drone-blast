@@ -76,12 +76,20 @@ export interface Settings {
   tempUnit: TempUnit;
   locationMode: LocationMode;
   customLocation: CustomLocation | null;
+  alertsEnabled: boolean;
+  alertLeadTimeMinutes: number;
+}
+
+export interface CachedForecast {
+  windGrid: WindGrid;
+  modelCount: number;
+  fetchedAt: number;
 }
 
 export type FetchState =
   | { type: 'idle' }
   | { type: 'loading' }
-  | { type: 'loaded'; modelCount: number; fromCache?: boolean }
+  | { type: 'loaded'; modelCount: number; fromCache?: boolean; stale?: boolean; fetchedAt?: number }
   | { type: 'failed'; message: string };
 
 export const DISPLAY_HEIGHTS = Array.from({ length: 18 }, (_, i) => (i + 1) * 10); // [10,20,...,180]

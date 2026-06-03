@@ -93,6 +93,10 @@ describe('defaults', () => {
     expect(defaults().droneSize).toBe('freestyle');
     expect(defaults().thresholdKmh).toBe(thresholdForDroneSize('freestyle'));
   });
+  it('keeps flyable window alerts disabled by default', () => {
+    expect(defaults().alertsEnabled).toBe(false);
+    expect(defaults().alertLeadTimeMinutes).toBe(60);
+  });
 });
 
 describe('thresholdForDroneSize', () => {

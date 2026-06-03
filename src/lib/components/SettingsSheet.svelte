@@ -27,6 +27,7 @@
   const appearances: AppAppearance[] = ['auto', 'light', 'dark'];
   const languages: AppLanguage[] = ['auto', 'en', 'pl'];
   const tempUnits: TempUnit[] = ['celsius', 'fahrenheit'];
+  const alertLeadTimes = [0, 30, 60];
 
   function selectDroneSize(size: DroneSize) {
     if (size === 'custom') {
@@ -152,6 +153,36 @@
     </div>
   </div>
 
+  <div class="section">
+    <div class="section-label">{$t.alerts}</div>
+    <div class="row">
+      <div>
+        <div class="row-title">{$t.flyableWindowAlerts}</div>
+        <div class="row-hint">{$t.flyableWindowAlertsHint}</div>
+      </div>
+      <button
+        class="toggle"
+        class:active={settings.alertsEnabled}
+        type="button"
+        aria-pressed={settings.alertsEnabled}
+        on:click={() => onChange({ alertsEnabled: !settings.alertsEnabled })}
+      >
+        {settings.alertsEnabled ? 'On' : 'Off'}
+      </button>
+    </div>
+    <div class="section-label lead-label">{$t.alertLeadTime}</div>
+    <div class="seg-group">
+      {#each alertLeadTimes as minutes}
+        <button
+          class:active={settings.alertLeadTimeMinutes === minutes}
+          on:click={() => onChange({ alertLeadTimeMinutes: minutes })}
+        >
+          {$t.alertLeadTimes[minutes]}
+        </button>
+      {/each}
+    </div>
+  </div>
+
   <button class="done-btn" on:click={onClose}>{$t.done}</button>
 </div>
 
@@ -202,6 +233,28 @@
 
   .sources { font-size: 13px; font-weight: 600; color: var(--yellow); }
   .sources.ok { color: var(--green); }
+
+  .toggle {
+    min-width: 58px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .toggle.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .lead-label {
+    margin-top: 12px;
+  }
 
   .done-btn {
     display: block; width: calc(100% - 32px); margin: 12px 16px 0;

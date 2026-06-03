@@ -79,4 +79,13 @@ export const en = {
   kpActive: 'Active',
   kpStorm: 'Storm',
   kpForecast: 'Kp forecast — 3 days',
+  alerts: 'Alerts',
+  flyableWindowAlerts: 'Flyable window alerts',
+  flyableWindowAlertsHint: 'Notify before upcoming green forecast windows',
+  alertLeadTime: 'Alert lead time',
+  alertLeadTimes: {
+    0: 'At start',
+    30: '30 min',
+    60: '1 hour',
+  } as Record<number, string>,
 };

@@ -80,4 +80,13 @@ export const pl: Translations = {
   kpActive: 'Aktywnie',
   kpStorm: 'Burza',
   kpForecast: 'Prognoza Kp — 3 dni',
+  alerts: 'Alerty',
+  flyableWindowAlerts: 'Alerty okien lotnych',
+  flyableWindowAlertsHint: 'Powiadom przed nadchodzącymi zielonymi oknami prognozy',
+  alertLeadTime: 'Wyprzedzenie alertu',
+  alertLeadTimes: {
+    0: 'Na start',
+    30: '30 min',
+    60: '1 godz.',
+  } as Record<number, string>,
 };

@@ -104,7 +104,13 @@ describe('fetchWind', () => {
 
     await fetchWind(50, 20);
 
-    expect(get(fetchState)).toEqual({ type: 'loaded', modelCount: 4, fromCache: true });
+    expect(get(fetchState)).toEqual({
+      type: 'loaded',
+      modelCount: 4,
+      fromCache: true,
+      stale: true,
+      fetchedAt: now,
+    });
     expect(get(windGrid)?.times[0]).toBeInstanceOf(Date);
   });
 

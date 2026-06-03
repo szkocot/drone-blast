@@ -24,6 +24,8 @@ export function defaults(): Settings {
     tempUnit: 'celsius',
     locationMode: 'auto',
     customLocation: null,
+    alertsEnabled: false,
+    alertLeadTimeMinutes: 60,
   };
 }
 

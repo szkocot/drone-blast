@@ -53,7 +53,7 @@ async function doNetworkFetch(lat: number, lon: number): Promise<void> {
   const grid = buildGrid(succeeded, times);
   cacheWrite(lat, lon, grid, succeeded.length);
   windGrid.set(grid);
-  fetchState.set({ type: 'loaded', modelCount: succeeded.length });
+  fetchState.set({ type: 'loaded', modelCount: succeeded.length, fetchedAt: Date.now() });
 }
 
 export async function fetchWind(lat: number, lon: number, options: { force?: boolean } = {}): Promise<void> {
@@ -69,7 +69,13 @@ export async function fetchWind(lat: number, lon: number, options: { force?: boo
   if (cached) {
     // Cache hit: render immediately, update dedup guard, refresh in background
     windGrid.set(cached.windGrid);
-    fetchState.set({ type: 'loaded', modelCount: cached.modelCount, fromCache: true });
+    fetchState.set({
+      type: 'loaded',
+      modelCount: cached.modelCount,
+      fromCache: true,
+      stale: false,
+      fetchedAt: cached.fetchedAt,
+    });
     lastFetchLat = lat;
     lastFetchLon = lon;
     doNetworkFetch(lat, lon).catch(() => {}); // silent background refresh
@@ -93,7 +99,13 @@ export async function fetchWind(lat: number, lon: number, options: { force?: boo
     const stale = cacheReadStale(lat, lon);
     if (stale) {
       windGrid.set(stale.windGrid);
-      fetchState.set({ type: 'loaded', modelCount: stale.modelCount, fromCache: true });
+      fetchState.set({
+        type: 'loaded',
+        modelCount: stale.modelCount,
+        fromCache: true,
+        stale: true,
+        fetchedAt: stale.fetchedAt,
+      });
       return;
     }
 
@@ -105,5 +117,5 @@ export async function fetchWind(lat: number, lon: number, options: { force?: boo
   const grid = buildGrid(succeeded, times);
   cacheWrite(lat, lon, grid, succeeded.length);
   windGrid.set(grid);
-  fetchState.set({ type: 'loaded', modelCount: succeeded.length });
+  fetchState.set({ type: 'loaded', modelCount: succeeded.length, fetchedAt: Date.now() });
 }

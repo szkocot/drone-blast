@@ -1,4 +1,4 @@
-import type { OverlaySample, WindGrid } from '../types';
+import type { CachedForecast, OverlaySample, WindGrid } from '../types';
 
 const CACHE_KEY = 'fpv-blast-forecast-cache';
 const OVERLAY_CACHE_KEY = 'fpv-blast-overlay-cache';
@@ -32,14 +32,15 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): num
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function deserializeEntry(entry: StoredEntry): { windGrid: WindGrid; modelCount: number } {
+function deserializeEntry(entry: StoredEntry): CachedForecast {
   return {
     windGrid: { ...entry.windGrid, times: entry.windGrid.times.map(s => new Date(s)) },
     modelCount: entry.modelCount,
+    fetchedAt: entry.timestamp,
   };
 }
 
-function readEntry(lat: number, lon: number, allowStale: boolean): { windGrid: WindGrid; modelCount: number } | null {
+function readEntry(lat: number, lon: number, allowStale: boolean): CachedForecast | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
@@ -52,11 +53,11 @@ function readEntry(lat: number, lon: number, allowStale: boolean): { windGrid: W
   }
 }
 
-export function read(lat: number, lon: number): { windGrid: WindGrid; modelCount: number } | null {
+export function read(lat: number, lon: number): CachedForecast | null {
   return readEntry(lat, lon, false);
 }
 
-export function readStale(lat: number, lon: number): { windGrid: WindGrid; modelCount: number } | null {
+export function readStale(lat: number, lon: number): CachedForecast | null {
   return readEntry(lat, lon, true);
 }
 
