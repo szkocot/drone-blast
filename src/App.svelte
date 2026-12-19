@@ -38,6 +38,7 @@
   let searchQuery = '';
   let searchResults: GeoResult[] = [];
   let searchAttempted = false;
+  let latestSearchRequest = 0;
   let searchTimeout: ReturnType<typeof setTimeout> | null = null;
   let viewportBounds: { west: number; south: number; east: number; north: number } | null = null;
   let viewportZoom = 0;
@@ -163,37 +164,42 @@
     const currentIndex = grid ? currentHourIndex(grid) : 0;
     mapOverlay.openAtLocation(current);
     mapOverlay.setMode(preferredMode ?? $settingsStore.locationMode);
-    if (grid) {
-      const offset = $hourOffset;
-      if (offset <= 0 || offset >= grid.times.length) hourOffset.set(currentIndex);
-    }
-    mapOverlay.setSelectedHour(grid ? currentIndex : $hourOffset);
-    searchQuery = '';
-    searchResults = [];
-    searchAttempted = false;
+    const previousOffset = $hourOffset;
+    const validOffset = grid && previousOffset >= 0 && previousOffset < grid.times.length;
+    const selected = validOffset ? previousOffset : currentIndex;
+    if (grid && !validOffset) hourOffset.set(selected);
+    mapOverlay.setSelectedHour(selected);
+    resetWindMapSearch();
     viewportBounds = null;
     viewportZoom = 0;
     showWindMap = true;
   }
 
-  function closeWindMap() {
-    showWindMap = false;
-    windMapInstance = null;
-    searchQuery = '';
+  function resetWindMapSearch(query = '') {
+    latestSearchRequest++;
+    if (searchTimeout) clearTimeout(searchTimeout);
+    searchTimeout = null;
+    searchQuery = query;
     searchResults = [];
     searchAttempted = false;
   }
 
+  function closeWindMap() {
+    showWindMap = false;
+    windMapInstance = null;
+    resetWindMapSearch();
+  }
+
   function onWindMapSearchChange(value: string) {
-    searchQuery = value;
-    if (searchTimeout) clearTimeout(searchTimeout);
-    if (value.trim().length < 2) {
-      searchResults = [];
-      searchAttempted = false;
-      return;
-    }
+    resetWindMapSearch(value);
+    const query = value.trim();
+    if (query.length < 2) return;
+    const requestId = latestSearchRequest;
     searchTimeout = setTimeout(async () => {
-      searchResults = await forwardGeocode(value.trim());
+      searchTimeout = null;
+      const results = await forwardGeocode(query);
+      if (requestId !== latestSearchRequest) return;
+      searchResults = results;
       searchAttempted = true;
     }, 250);
   }
@@ -209,9 +215,7 @@
   }
 
   function onWindMapSearchSelect(result: GeoResult) {
-    searchQuery = result.name;
-    searchResults = [];
-    searchAttempted = false;
+    resetWindMapSearch(result.name);
     mapOverlay.setMapCenter(result);
     if ($mapOverlay.mode === 'custom') {
       onWindMapMarkerSelect(result);
@@ -307,9 +311,7 @@
     };
   });
 
-  onDestroy(() => {
-    if (searchTimeout) clearTimeout(searchTimeout);
-  });
+  onDestroy(() => resetWindMapSearch());
 </script>
 
 <div class="app-shell">
@@ -444,9 +446,8 @@
       selectedHourLabel={$windGrid ? $windGrid.times[$hourOffset]?.toLocaleString($t.dateLocale, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) ?? $t.now : $t.now}
       isCurrentHourSelected={$windGrid ? $hourOffset === currentHourIndex($windGrid) : true}
       hourChips={$windGrid
-        ? Array.from({ length: 5 }, (_, index) => {
-            const offset = Math.min($hourOffset + index, $windGrid.times.length - 1);
-            const date = $windGrid.times[offset];
+        ? $windGrid.times.slice($hourOffset, $hourOffset + 5).map((date, index) => {
+            const offset = $hourOffset + index;
             return {
               id: String(offset),
               label: date.toLocaleTimeString($t.dateLocale, { hour: '2-digit', minute: '2-digit' }),

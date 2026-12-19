@@ -13,20 +13,27 @@
   export let maxAltitudeM: number;
   export let onChange: (offset: number) => void;
 
-  const MAX_OFFSET = 144; // 168h - 24h window
+  const MAX_HOURS = 168;
 
   let trackEl: HTMLDivElement;
   let trackCanvas: HTMLCanvasElement;
 
-  function dayLabel(idx: number, dateLocale: string): string {
-    if (idx >= grid.times.length) return '';
-    return grid.times[idx].toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric' });
+  function dayLabel(time: Date | undefined, dateLocale: string): string {
+    return time?.toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric' }) ?? '';
   }
 
-  $: currentLabel = dayLabel(hourOffset, $t.dateLocale);
-  $: fillPct = (hourOffset / MAX_OFFSET) * 100;
+  $: availableHours = Math.min(grid.times.length, MAX_HOURS);
+  $: maxOffset = Math.max(0, availableHours - 1);
+  $: selectedOffset = Math.max(0, Math.min(hourOffset, maxOffset));
+  $: currentLabel = dayLabel(grid.times[selectedOffset], $t.dateLocale);
+  $: dayTicks = grid.times.slice(0, availableHours)
+    .filter((_, index) => index % 24 === 0)
+    .map(time => dayLabel(time, $t.dateLocale));
+  $: fillPct = maxOffset ? selectedOffset / maxOffset * 100 : 0;
+  $: windowStartPct = availableHours ? selectedOffset / availableHours * 100 : 0;
+  $: windowWidthPct = availableHours ? Math.min(24, availableHours - selectedOffset) / availableHours * 100 : 0;
   $: currentValueText = (() => {
-    const currentTime = grid.times[hourOffset];
+    const currentTime = grid.times[selectedOffset];
     if (!currentTime) return $t.sliderHint;
     const dateLabel = currentTime.toLocaleDateString($t.dateLocale, { weekday: 'short', day: 'numeric' });
     const timeLabel = currentTime.toLocaleTimeString($t.dateLocale, {
@@ -66,7 +73,7 @@
     trackCanvas.width  = W;
     trackCanvas.height = H;
     const ctx = trackCanvas.getContext('2d')!;
-    const total = Math.min(grid.times.length, 168);
+    const total = Math.min(grid.times.length, MAX_HOURS);
     if (total < 2) return;
     const grad = ctx.createLinearGradient(0, 0, W, 0);
     for (let t = 0; t < total; t++) {
@@ -76,15 +83,20 @@
     ctx.fillRect(0, 0, W, H);
   }
 
-  $: thresholdKmh, maxAltitudeM, drawTrack();
+  $: grid, thresholdKmh, maxAltitudeM, drawTrack();
 
-  onMount(() => { drawTrack(); });
+  onMount(() => {
+    drawTrack();
+    const observer = new ResizeObserver(drawTrack);
+    observer.observe(trackEl);
+    return () => observer.disconnect();
+  });
 
   function handlePointer(e: PointerEvent) {
     if (!trackEl) return;
     const rect = trackEl.getBoundingClientRect();
     const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    onChange(Math.round(fraction * MAX_OFFSET));
+    onChange(Math.round(fraction * maxOffset));
   }
 
   function onTrackDown(e: PointerEvent & { currentTarget: HTMLDivElement | null }) {
@@ -93,7 +105,7 @@
   }
 
   function onTrackKeydown(e: KeyboardEvent) {
-    const next = nextOffsetFromKey(e.key, hourOffset, MAX_OFFSET);
+    const next = nextOffsetFromKey(e.key, selectedOffset, maxOffset);
     if (next === null) return;
     e.preventDefault();
     onChange(next);
@@ -115,22 +127,22 @@
     role="slider"
     aria-label={$t.sliderHint}
     aria-valuetext={currentValueText}
-    aria-valuenow={hourOffset}
+    aria-valuenow={selectedOffset}
     aria-valuemin={0}
-    aria-valuemax={MAX_OFFSET}
+    aria-valuemax={maxOffset}
     tabindex="0"
   >
     <canvas bind:this={trackCanvas} class="track-canvas"></canvas>
     <div
       class="window-highlight"
-      style="left: {(hourOffset / 168 * 100).toFixed(2)}%; width: {(24 / 168 * 100).toFixed(2)}%"
+      style="left: {windowStartPct.toFixed(2)}%; width: {windowWidthPct.toFixed(2)}%"
     ></div>
     <div class="thumb" style="left: {fillPct}%"></div>
   </div>
 
   <div class="day-ticks">
-    {#each Array(7) as _, i}
-      <span class="tick">{dayLabel(i * 24, $t.dateLocale).split(' ')[0]}<br>{dayLabel(i * 24, $t.dateLocale).split(' ')[1]}</span>
+    {#each dayTicks as label}
+      <span class="tick">{label.split(' ')[0]}<br>{label.split(' ')[1]}</span>
     {/each}
   </div>
 </div>

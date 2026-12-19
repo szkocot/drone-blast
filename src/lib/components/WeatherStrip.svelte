@@ -15,7 +15,16 @@
   let showKpPanel = false;
 
   $: start = Math.max(0, hourOffset);
-  $: indices = Array.from({ length: 24 }, (_, i) => Math.min(start + i, grid.times.length - 1));
+  $: indices = Array.from(
+    { length: Math.min(24, Math.max(0, grid.times.length - start)) },
+    (_, i) => start + i,
+  );
+  $: firstTime = grid.times[start];
+  $: firstHourLabel = firstTime
+    ? Math.floor(firstTime.getTime() / 3600000) === Math.floor(Date.now() / 3600000)
+      ? $t.now
+      : firstTime.toLocaleTimeString($t.dateLocale, { hour: '2-digit', minute: '2-digit' })
+    : '';
 
   function displayTemp(celsius: number): string {
     return convertTemp(celsius, tempUnit).toFixed(0) + (tempUnit === 'fahrenheit' ? '°F' : '°C');
@@ -119,7 +128,7 @@
           <span class="gust-val">{displayGust(grid.windGust[idx])}</span>
         </div>
         <!-- Fixed-height label slot — keeps all columns the same height -->
-        <span class="col-label">{i === 0 ? $t.now : ''}</span>
+        <span class="col-label">{i === 0 ? firstHourLabel : ''}</span>
       </div>
     {/each}
   </div>
