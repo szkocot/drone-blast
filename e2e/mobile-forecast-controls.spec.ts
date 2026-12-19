@@ -80,3 +80,35 @@ test('a late response does not replace newer results in the mobile map search', 
   await expect(page.getByRole('button', { name: /new result/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /old result/i })).toHaveCount(0);
 });
+
+test('a phone without WebGL can still find and use a location', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type: string, ...args: unknown[]) {
+      if (/webgl/i.test(type)) return null;
+      return Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  await page.route('**/search?**', route => route.fulfill({
+    json: [{ display_name: 'Selected town', lat: '52.23', lon: '21.01' }],
+  }));
+
+  await page.goto(base);
+  await page.getByRole('button', { name: /map/i }).tap();
+  await expect(page.getByText(/map unavailable.*search/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Custom', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(pageErrors).toEqual([]);
+
+  await page.getByRole('searchbox').fill('Selected town');
+  await page.getByRole('button', { name: /selected town/i }).tap();
+  const forecast = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname === '/v1/forecast' && Number(url.searchParams.get('latitude')) === 52.23;
+  });
+  await page.getByRole('button', { name: /use this spot/i }).tap();
+  await forecast;
+  await expect(page.getByRole('slider')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});

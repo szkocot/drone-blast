@@ -68,7 +68,7 @@ export const pl: Translations = {
   strongestLayer: 'Najsilniejsza warstwa',
   limitDriver: 'Ograniczenie',
   mapReady: 'Mapa gotowa',
-  mapError: 'Błąd mapy',
+  mapError: 'Mapa niedostępna. Wyszukaj miejsce powyżej.',
   useGps: 'Użyj GPS',
   useThisSpot: 'Użyj tego miejsca',
   confirmCustomLocation: 'Potwierdź własną lokalizację',

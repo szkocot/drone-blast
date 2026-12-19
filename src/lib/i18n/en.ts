@@ -67,7 +67,7 @@ export const en = {
   strongestLayer: 'Strongest layer',
   limitDriver: 'Limiter',
   mapReady: 'Map ready',
-  mapError: 'Map error',
+  mapError: 'Map unavailable. Search for a location above.',
   useGps: 'Use GPS',
   useThisSpot: 'Use this spot',
   confirmCustomLocation: 'Confirm custom location',

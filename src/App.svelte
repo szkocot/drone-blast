@@ -337,7 +337,7 @@
     <!-- Main UI -->
     <div class="desktop-shell">
       <div class="main-column">
-        <AppHeader locationName={$locationName} onOpenMap={openWindMap} />
+        <AppHeader locationName={$locationName} onOpenMap={() => openWindMap()} />
 
         {#if $fetchState.modelCount < 6}
           <ErrorBanner

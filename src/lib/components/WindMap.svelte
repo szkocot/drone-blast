@@ -101,12 +101,18 @@
   onMount(() => {
     if (!mapContainer) return;
 
-    map = new maplibregl.Map({
-      container: mapContainer,
-      style: mapStyle,
-      center: initialCenter,
-      zoom: initialZoom,
-    });
+    try {
+      map = new maplibregl.Map({
+        container: mapContainer,
+        style: mapStyle,
+        center: initialCenter,
+        zoom: initialZoom,
+      });
+    } catch {
+      // The search and location controls don't need a WebGL context.
+      mapError = true;
+      return;
+    }
 
     map.on('error', () => {
       mapError = true;
@@ -245,7 +251,7 @@
         {#if mapReady}
           <div class="overlay-chip ok">{$t.mapReady}</div>
         {:else if mapError}
-          <div class="overlay-chip danger">{$t.mapError}</div>
+          <div class="overlay-chip danger" role="status">{$t.mapError}</div>
         {/if}
       </slot>
     </div>
