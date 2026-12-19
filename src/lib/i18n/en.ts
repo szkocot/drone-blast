@@ -4,6 +4,7 @@ import type { WindUnit, AppAppearance, AppLanguage, TempUnit, LocationMode, Dron
 export const en = {
   appName: 'DRONE BLAST',
   fetchingForecast: 'Fetching forecast…',
+  chooseForecastLocation: 'Choose forecast location',
   couldNotLoad: 'Could not load forecast — check your connection.',
   forecastRateLimit: 'Could not load forecast — weather API limit exceeded. Try again in a minute.',
   forecastConnection: 'Could not load forecast — check your connection.',

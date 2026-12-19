@@ -5,6 +5,7 @@ import type { Translations } from './types';
 export const pl: Translations = {
   appName: 'DRONE BLAST',
   fetchingForecast: 'Pobieranie prognozy…',
+  chooseForecastLocation: 'Wybierz miejsce prognozy',
   couldNotLoad: 'Nie udało się załadować prognozy — sprawdź połączenie.',
   forecastRateLimit: 'Nie udało się pobrać prognozy — przekroczono limit API pogodowego. Spróbuj ponownie za minutę.',
   forecastConnection: 'Nie udało się pobrać prognozy — sprawdź połączenie.',

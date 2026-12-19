@@ -12,6 +12,7 @@ export default defineConfig({
       use: {
         browserName: 'chromium',
         launchOptions: {
+          executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
           args: [
             '--use-angle=swiftshader',
             '--use-gl=angle',

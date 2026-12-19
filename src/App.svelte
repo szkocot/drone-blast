@@ -28,6 +28,7 @@
 
   let showSettings = false;
   let showWindMap = false;
+  let locationRequired = false;
 
   let lastFetchLat: number | null = null;
   let lastFetchLon: number | null = null;
@@ -111,12 +112,14 @@
     const { latitude: lat, longitude: lon } = pos.coords;
     const radius = $settingsStore.refetchRadiusKm;
     if (
+      !forceForecastFetch &&
       lastFetchLat !== null &&
       lastFetchLon !== null &&
       haversineKm(lastFetchLat, lastFetchLon, lat, lon) < radius
     ) {
       return; // within radius — skip re-fetch
     }
+    locationRequired = false;
     lastFetchLat = lat;
     lastFetchLon = lon;
     fetchWind(lat, lon, { force: forceForecastFetch });
@@ -129,6 +132,7 @@
   function fetchCustomLocation(lat: number, lon: number, name: string, forceForecastFetch = false) {
     // Custom/fallback fetches must invalidate the GPS radius cache so
     // switching back to Auto or recovering GPS triggers a fresh load.
+    locationRequired = false;
     lastFetchLat = null;
     lastFetchLon = null;
     fetchWind(lat, lon, { force: forceForecastFetch });
@@ -155,13 +159,15 @@
 
   function openWindMap(preferredMode: 'auto' | 'custom' | null = null) {
     const current = currentLocation();
-    const currentIndex = $windGrid ? currentHourIndex($windGrid) : 0;
+    const grid = $windGrid;
+    const currentIndex = grid ? currentHourIndex(grid) : 0;
     mapOverlay.openAtLocation(current);
     mapOverlay.setMode(preferredMode ?? $settingsStore.locationMode);
-    if ($windGrid && ($hourOffset < 0 || $hourOffset >= $windGrid.times.length || $hourOffset === 0)) {
-      hourOffset.set(currentIndex);
+    if (grid) {
+      const offset = $hourOffset;
+      if (offset <= 0 || offset >= grid.times.length) hourOffset.set(currentIndex);
     }
-    mapOverlay.setSelectedHour($windGrid ? currentHourIndex($windGrid) : $hourOffset);
+    mapOverlay.setSelectedHour(grid ? currentIndex : $hourOffset);
     searchQuery = '';
     searchResults = [];
     searchAttempted = false;
@@ -264,17 +270,27 @@
       return;
     }
 
-    // Auto mode
-
-    navigator.geolocation.getCurrentPosition((position) => onLocation(position, forceForecastFetch), () => {
+    const useLocationFallback = () => {
       const fallback = decideAutoLocationFailure(custom);
       if (fallback.type === 'use-custom') {
         fetchCustomLocation(fallback.location.lat, fallback.location.lon, fallback.location.name, forceForecastFetch);
         return;
       }
 
+      locationRequired = true;
       openWindMap(fallback.mode);
-    }, { timeout: 10000 });
+    };
+
+    const geolocation = navigator.geolocation;
+    if (!geolocation) {
+      useLocationFallback();
+      return;
+    }
+    geolocation.getCurrentPosition(
+      (position) => onLocation(position, forceForecastFetch),
+      useLocationFallback,
+      { timeout: 10000 },
+    );
   }
 
   onMount(() => {
@@ -297,7 +313,11 @@
 </script>
 
 <div class="app-shell">
-  {#if $fetchState.type === 'loading' || $fetchState.type === 'idle'}
+  {#if locationRequired && $fetchState.type === 'idle'}
+    <div class="full-screen-msg">
+      <button on:click={() => openWindMap('custom')}>{$t.chooseForecastLocation}</button>
+    </div>
+  {:else if $fetchState.type === 'loading' || $fetchState.type === 'idle'}
     <!-- Loading -->
     <div class="full-screen-msg">
       <div class="spinner"></div>
@@ -308,7 +328,8 @@
     <div class="full-screen-msg">
       <span class="icon">📡</span>
       <p>{$fetchState.message}</p>
-      <button on:click={() => requestLocation()}>{$t.retry}</button>
+      <button on:click={() => requestLocation(true)}>{$t.retry}</button>
+      <button on:click={() => openWindMap('custom')}>{$t.chooseForecastLocation}</button>
     </div>
   {:else if $fetchState.type === 'loaded' && $windGrid}
     <!-- Main UI -->
@@ -320,7 +341,7 @@
           <ErrorBanner
             message={$t.limitedData($fetchState.modelCount)}
             style="warning"
-            onRetry={requestLocation}
+            onRetry={() => requestLocation(true)}
           />
         {/if}
 
